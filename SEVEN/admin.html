@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>后台管理 | SEVEN XF FITNESS</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei",sans-serif;}
+        body{background:#f1f3f6;padding:20px;}
+        .admin-box{max-width:1100px;margin:0 auto;background:#fff;padding:35px;border-radius:12px;}
+        h2{text-align:center;margin-bottom:30px;color:#222;}
+        .admin-input{width:100%;padding:12px;border:1px solid #ccc;border-radius:6px;margin-bottom:12px;}
+        .btn{padding:10px 20px;border:none;border-radius:6px;cursor:pointer;margin:5px;}
+        .btn-green{background:#0c9e57;color:#fff;}
+        .btn-orange{background:#e67e22;color:#fff;}
+        .btn-purple{background:#8e44ad;color:#fff;}
+        .btn-red{background:#e74c3c;color:#fff;}
+        .form-wrap{margin:20px 0;padding:20px;background:#f8f9fa;border-radius:8px;display:none;}
+        .list-wrap{max-height:450px;overflow-y:auto;border:1px solid #eee;border-radius:8px;margin-top:20px;}
+        .item{padding:15px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;}
+    </style>
+</head>
+<body>
+<div class="admin-box">
+    <h2>SEVEN XF FITNESS 学员信息后台</h2>
+    <input type="password" class="admin-input" id="adminPwd" placeholder="管理员密码 123666">
+    <input type="file" id="excelFile" accept=".xlsx,.xls" class="admin-input">
+    <button class="btn btn-orange" onclick="importExcelData()">Excel批量导入</button>
+    <button class="btn btn-green" onclick="openAddForm()">新增/编辑学员</button>
+    <button class="btn btn-purple" onclick="showAllList()">全部学员</button>
+    <button class="btn btn-red" onclick="clearAllData()">清空数据</button>
+    <div class="form-wrap" id="addForm">
+        <input type="text" class="admin-input" id="sName" placeholder="学员姓名">
+        <input type="text" class="admin-input" id="sPhone" placeholder="手机号码">
+        <input type="text" class="admin-input" id="sCertNo" placeholder="证书编号">
+        <input type="text" class="admin-input" id="sCertName" placeholder="证书名称">
+        <input type="text" class="admin-input" id="sDate" placeholder="发证日期">
+        <input type="number" class="admin-input" id="sTheory" placeholder="理论成绩(满分40)">
+        <input type="number" class="admin-input" id="sPractice" placeholder="实操成绩(满分60)">
+        <input type="file" class="admin-input" id="imgUpload" accept="image/*" onchange="imgPreview()">
+        <button class="btn btn-green" onclick="saveData()">保存提交</button>
+    </div>
+    <div class="list-wrap" id="listBox"></div>
+</div>
+<script>
+const ADMIN_PASSWORD = "123666";
+let stuList = JSON.parse(localStorage.getItem("sevenxf_data")) || [];
+let editIndex = -1,nowImg = "";
+function checkPwd(){return document.getElementById("adminPwd").value.trim()===ADMIN_PASSWORD;}
+function getLevel(t,p){let total=Number(t)+Number(p);if(total>=90)return"优秀";if(total>=80)return"良好";if(total>=70)return"合格";return"补考";}
+function openAddForm(){if(!checkPwd()){alert("密码错误");return;}editIndex=-1;nowImg="";document.getElementById("addForm").style.display="block";document.querySelectorAll(".admin-input").forEach((el,idx)=>{if(idx<7)el.value="";});}
+function imgPreview(){let f=document.getElementById("imgUpload").files[0];if(!f)return;let r=new FileReader();r.readAsDataURL(f);r.onload=e=>{nowImg=e.target.result;}}
+function saveData(){
+    if(!checkPwd()){alert("无权限");return;}
+    let obj={
+        name:document.getElementById("sName").value.trim(),phone:document.getElementById("sPhone").value.trim(),
+        certNo:document.getElementById("sCertNo").value.trim(),certName:document.getElementById("sCertName").value.trim(),
+        issueDate:document.getElementById("sDate").value.trim(),theory:document.getElementById("sTheory").value.trim(),
+        practice:document.getElementById("sPractice").value.trim(),certImg:nowImg
+    };
+    if(!obj.name){alert("姓名必填");return;}
+    editIndex>=0?(stuList[editIndex]=obj,alert("修改成功")):(stuList.push(obj),alert("新增成功"));
+    localStorage.setItem("sevenxf_data",JSON.stringify(stuList));showAllList();
+}
+function showAllList(){
+    if(!checkPwd()){alert("密码错误");return;}
+    let box=document.getElementById("listBox");box.style.display="block";
+    if(stuList.length===0){box.innerHTML="<div style='padding:20px;text-align:center;'>暂无数据</div>";return;}
+    let html="";stuList.forEach((item,idx)=>{
+        let lv=getLevel(item.theory,item.practice);
+        html+=`<div class="item"><div>${item.name} | 证书号:${item.certNo||"无"} | 理论:${item.theory} 实操:${item.practice} ${lv}</div>
+        <div><button class="btn btn-green" onclick="editItem(${idx})">编辑</button><button class="btn btn-red" onclick="delItem(${idx})">删除</button></div></div>`;
+    });box.innerHTML=html;
+}
+function editItem(idx){if(!checkPwd())return;editIndex=idx;let d=stuList[idx];nowImg=d.certImg||"";document.getElementById("addForm").style.display="block";
+document.getElementById("sName").value=d.name||"";document.getElementById("sPhone").value=d.phone||"";
+document.getElementById("sCertNo").value=d.certNo||"";document.getElementById("sCertName").value=d.certName||"";
+document.getElementById("sDate").value=d.issueDate||"";document.getElementById("sTheory").value=d.theory||"";
+document.getElementById("sPractice").value=d.practice||"";}
+function delItem(idx){if(!checkPwd())return;if(!confirm("确定删除?"))return;stuList.splice(idx,1);localStorage.setItem("sevenxf_data",JSON.stringify(stuList));showAllList();}
+function clearAllData(){if(!checkPwd())return;if(!confirm("清空全部?"))return;stuList=[];localStorage.setItem("sevenxf_data",JSON.stringify(stuList));showAllList();}
+function importExcelData(){
+    if(!checkPwd()){alert("密码错误");return;}
+    let file=document.getElementById("excelFile").files[0];if(!file){alert("请选择Excel");return;}
+    let r=new FileReader();r.readAsBinaryString(file);
+    r.onload=e=>{
+        let wb=XLSX.read(new Uint8Array(e.target.result),{type:"array"});
+        let arr=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        stuList=stuList.concat(arr);localStorage.setItem("sevenxf_data",JSON.stringify(stuList));
+        alert(`导入成功${arr.length}条`);showAllList();
+    }
+}
+</script>
+</body>
+</html>

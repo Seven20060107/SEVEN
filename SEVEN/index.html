@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>SEVEN XF FITNESS成绩查询</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei",sans-serif;}
+        body{background:#f8f9fa;padding:20px;}
+        .container{max-width:1000px;margin:30px auto;background:#fff;padding:40px;border-radius:15px;box-shadow:0 4px 20px rgba(0,0,0,0.08);}
+        .logo-area{text-align:center;margin-bottom:25px;}
+        .custom-logo{height:90px;max-width:100%;object-fit:contain;}
+        .main-title{text-align:center;color:#2c3e50;font-size:26px;font-weight:600;margin-bottom:35px;letter-spacing:2px;}
+        .search-group{display:flex;gap:12px;align-items:center;margin-bottom:15px;}
+        .search-input{flex:1;padding:14px 18px;border:1px solid #dcdfe6;border-radius:8px;font-size:16px;outline:none;}
+        .query-btn{padding:14px 32px;background:#3498db;color:#fff;border:none;border-radius:8px;font-size:16px;cursor:pointer;}
+        .result-show{padding:25px;border:1px solid #e5e7eb;border-radius:10px;min-height:150px;line-height:2.4;font-size:17px;color:#333;background:#fafbfc;}
+        .motto-text{text-align:center;color:#666;font-style:italic;font-size:16px;margin-bottom:10px;transition:0.5s;}
+        .cert-img{max-width:100%;margin-top:15px;border-radius:8px;border:1px solid #eee;}
+        .footer{text-align:center;margin-top:40px;color:#7f8c8d;font-size:14px;}
+        .valid-text{color:#27ae60;font-weight:bold;}
+        .invalid-text{color:#e74c3c;font-weight:bold;}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="logo-area">
+        <img src="logo.png" class="custom-logo" alt="SEVEN XF FITNESS">
+    </div>
+    <h1 class="main-title">SEVEN XF FITNESS成绩查询</h1>
+    <div class="query-module">
+        <div class="search-group">
+            <input type="text" class="search-input" id="userName" placeholder="请输入姓名">
+        </div>
+        <div class="search-group">
+            <input type="text" class="search-input" id="userPhone" placeholder="请输入手机号码">
+            <button class="query-btn" onclick="checkUserInfo()">立即查询</button>
+        </div>
+        <div class="result-show" id="resultArea">
+            <div class="motto-text" id="fitMotto"></div>
+        </div>
+    </div>
+    <div class="footer">SEVEN XF FITNESS官方平台</div>
+</div>
+<script>
+const mottoList = [
+    "自律，是顶级的自由。","汗水不会骗人，努力终有回报。","塑造身材，亦是打磨人生。",
+    "放弃很容易，但坚持一定很酷。","每一次力竭，都是蜕变的开始。","运动治愈一切焦虑与内耗。",
+    "你流过的汗，都会化作更好的自己。","形体无捷径，训练见真章。","坚持健身，终身受益。",
+    "强者从不抱怨，只会默默训练。","极致自律，方能掌控人生。","身材是自我管理最好的名片。",
+    "日复一日的坚持，藏着脱胎换骨的力量。","不要让懒惰，消耗你的人生。","雕刻线条，修炼心性。",
+    "运动没有白走的路，每一步都算数。","突破极限，遇见更强的自己。","克制欲望，方能拥有理想身材。",
+    "所有光鲜的背后，都是咬牙坚持。","健身不是一时兴起，而是长久习惯。","认真训练，好好生活。",
+    "皮囊会衰老，力量与气质不会。","用汗水，兑换更好的状态。","自律的人，永远自带光芒。",
+    "停止内耗，去流汗、去变强。","唯有坚持，不负热爱。","体态决定气质，训练改变状态。"
+];
+function getRandomMotto(){
+    let i = Math.floor(Math.random() * mottoList.length);
+    return mottoList[i];
+}
+const mDom = document.getElementById("fitMotto");
+mDom.innerText = getRandomMotto();
+setInterval(()=>{mDom.innerText = getRandomMotto();}, 60000);
+
+let stuList = JSON.parse(localStorage.getItem("sevenxf_data")) || [];
+function getLevel(theory,practice){
+    let total = Number(theory) + Number(practice);
+    if(total >= 90) return "优秀";
+    if(total >= 80) return "良好";
+    if(total >= 70) return "合格";
+    return "补考";
+}
+function checkUserInfo(){
+    let name=document.getElementById("userName").value.trim();
+    let phone=document.getElementById("userPhone").value.trim();
+    let res=document.getElementById("resultArea");
+    let m=getRandomMotto();
+    if(!name||!phone){
+        res.innerHTML=`<div class="motto-text">${m}</div><span class="invalid-text">请完整填写姓名和手机号码</span>`;
+        return;
+    }
+    let f=stuList.find(x=>x.name===name&&x.phone===phone);
+    if(!f){
+        res.innerHTML=`<div class="motto-text">${m}</div><span class="invalid-text">未查询到信息，请核对信息或及时补考</span>`;
+        return;
+    }
+    let lv=getLevel(f.theory,f.practice);
+    if(lv==="补考"){
+        res.innerHTML=`<div class="motto-text">${m}</div><span class="invalid-text">成绩未达标，请及时补考</span>`;
+        return;
+    }
+    res.innerHTML=`
+    <div class="motto-text">${m}</div>
+    学员姓名：${f.name}<br>
+    手机号码：${f.phone}<br>
+    证书编号：${f.certNo||"无"}<br>
+    理论成绩：${f.theory}/40<br>
+    实操成绩：${f.practice}/60<br>
+    综合总分：${Number(f.theory)+Number(f.practice)}/100<br>
+    考核等级：<span class="valid-text">${lv}</span><br>
+    证书展示：<br>${f.certImg?`<img class="cert-img" src="${f.certImg}">`:"暂无证书图片"}`;
+}
+</script>
+</body>
+</html>
